@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>  
+    <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- 1. Judul Aplikasi -->
+    <title>Catat Harian Keuangan</title>
+
+    <!-- 2. Kode Khusus Agar Bisa Jadi Aplikasi (PWA) -->
+    <meta name="theme-color" content="#2563eb">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Catat Harian">
+
+    <!-- 3. Ikon Aplikasi (Saya pakai ikon dompet gratis dari internet) -->
+    <!-- Jika mau ganti, ganti link di bawah dengan link gambar Anda -->
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/3135/3135715.png">
+    <link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/512/3135/3135715.png">
+    
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --primary-dark: #1e40af;
+            --success-color: #10b981;
+            --danger-color: #ef4444;
+            --bg-color: #f3f4f6;
+            --card-bg: #ffffff;
+            --text-main: #1f2937;
+            --text-secondary: #6b7280;
+            --border-radius: 12px;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+        
+        body { background-color: var(--bg-color); color: var(--text-main); padding-bottom: 60px; min-height: 100vh; }
+
+        .app-container { max-width: 480px; margin: 0 auto; padding: 20px; }
+
+        /* HEADER & DATE CONTROL */
+        header {
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+            color: white;
+            padding: 25px 20px;
+            border-radius: 0 0 24px 24px;
+            box-shadow: var(--shadow);
+            margin: -20px -20px 25px -20px;
+            position: relative;
+        }
+
+        .date-control-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            background: rgba(255,255,255,0.15);
+            padding: 8px 15px;
+            border-radius: 50px;
+            backdrop-filter: blur(5px);
+        }
+
+        .date-nav-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            padding: 0 10px;
+            cursor: pointer;
+        }
+
+        .date-input-wrapper {
+            flex: 1;
+            text-align: center;
+        }
+
+        input[type="date"] {
+            background: transparent;
+            border: none;
+            color: white;
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 600;
+            text-align: center;
+            cursor: pointer;
+            outline: none;
+            width: 100%;
+        }
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+            opacity: 0.6;
+            cursor: pointer;
+        }
+
+        .total-label { font-size: 0.9rem; font-weight: 400; opacity: 0.9; margin-top: 5px; }
+        .total-amount { font-size: 2.5rem; font-weight: 700; margin-top: 5px; text-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+
+        /* CHECKLIST ITEMS */
+        .checklist-item {
+            background: var(--card-bg);
+            padding: 16px;
+            margin-bottom: 12px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.2s;
+            cursor: pointer;
+            border-left: 5px solid transparent;
+        }
+
+        .checklist-item:active { transform: scale(0.98); }
+        
+        .checklist-item.checked {
+            background-color: #f0fdf4;
+            border-left-color: var(--success-color);
+        }
+        
+        .checklist-item.checked .item-title { text-decoration: line-through; color: var(--text-secondary); }
+
+        .item-info { display: flex; align-items: center; gap: 12px; flex: 1; }
+
+        .checkbox-custom {
+            width: 26px; height: 26px; border: 2px solid #d1d5db; border-radius: 7px;
+            display: flex; align-items: center; justify-content: center; transition: all 0.2s;
+            flex-shrink: 0;
+        }
+        .checklist-item.checked .checkbox-custom { background-color: var(--success-color); border-color: var(--success-color); }
+        .checkbox-custom::after { content: '✔'; color: white; font-size: 14px; display: none; }
+        .checklist-item.checked .checkbox-custom::after { display: block; }
+
+        .item-details { display: flex; flex-direction: column; }
+        .item-title { font-weight: 600; font-size: 1rem; }
+        .item-subtitle { font-size: 0.8rem; color: var(--text-secondary); }
+        .item-price { font-weight: 700; color: var(--primary-color); font-size: 1.1rem; }
+        .checklist-item.checked .item-price { color: var(--success-color); }
+
+        /* SUMMARY / RECAP BOX */
+        .recap-box {
+            background: #e0f2fe;
+            border: 1px solid #bae6fd;
+            color: #0369a1;
+            padding: 15px;
+            border-radius: var(--border-radius);
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+            display: none;
+        }
+        .recap-box strong { font-weight: 700; }
+        .recap-items { margin-top: 5px; display: flex; flex-wrap: wrap; gap: 5px; }
+        .recap-tag { background: white; padding: 2px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: 600; }
+
+        /* RESET BUTTON STYLE */
+        .reset-container {
+            margin-top: 20px;
+            text-align: center;
+        }
+        .reset-btn {
+            background-color: #fee2e2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .reset-btn:active { background-color: #fecaca; }
+
+        /* TOAST */
+        #toast {
+            visibility: hidden; min-width: 250px; background-color: #333; color: #fff;
+            text-align: center; border-radius: 50px; padding: 12px; position: fixed;
+            z-index: 99; left: 50%; bottom: 30px; transform: translateX(-50%);
+            font-size: 0.9rem; opacity: 0; transition: opacity 0.3s, bottom 0.3s;
+        }
+        #toast.show { visibility: visible; opacity: 1; bottom: 50px; }
+
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <header>
+            <!-- Kontrol Tanggal -->
+            <div class="date-control-container">
+                <button class="date-nav-btn" onclick="changeDate(-1)">&#10094;</button>
+                <div class="date-input-wrapper">
+                    <input type="date" id="datePicker" onchange="onDateSelected()">
+                </div>
+                <button class="date-nav-btn" onclick="changeDate(1)">&#10095;</button>
+            </div>
+
+            <div class="total-label">Total Pada Tanggal Ini</div>
+            <div class="total-amount" id="totalAmount">Rp 0</div>
+        </header>
+
+        <!-- Kotak Rekap (Belum Lunas) -->
+        <div id="recapBox" class="recap-box">
+            <div>📝 <strong>Belum Lunas:</strong></div>
+            <div class="recap-items" id="recapItemsList"></div>
+        </div>
+
+        <main id="checklistContainer">
+            <!-- List Item -->
+        </main>
+
+        <!-- Tombol Reset Baru -->
+        <div class="reset-container">
+            <button class="reset-btn" onclick="resetDateData()">
+                🗑️ Reset Data Tanggal Ini
+            </button>
+        </div>
+    </div>
+
+    <div id="toast">Notifikasi</div>
+
+    <script>
+        // --- KONFIGURASI ---
+        const defaultItems = [
+            { id: 1, name: 'BRI', amount: 30000 },
+            { id: 2, name: 'Pembayaran Sekolah', amount: 15000 },
+            { id: 3, name: 'Sunat Rafli', amount: 10000 },
+            { id: 4, name: 'Melunasi Hutang', amount: 5000 }
+        ];
+
+        let allData = {}; 
+        let currentDateStr = ""; 
+
+        // --- INIT ---
+        const init = () => {
+            const savedData = localStorage.getItem('aplikasiHarian_Data');
+            if (savedData) {
+                allData = JSON.parse(savedData);
+            } else {
+                allData = {};
+            }
+
+            const today = new Date();
+            currentDateStr = formatDateToInput(today);
+            document.getElementById('datePicker').value = currentDateStr;
+
+            renderView();
+        };
+
+        // --- FUNGSI TANGGAL ---
+        const formatDateToInput = (date) => {
+            const offset = date.getTimezoneOffset();
+            const localDate = new Date(date.getTime() - (offset*60*1000));
+            return localDate.toISOString().split('T')[0];
+        };
+
+        const changeDate = (days) => {
+            const currentObj = new Date(currentDateStr);
+            currentObj.setDate(currentObj.getDate() + days);
+            currentDateStr = formatDateToInput(currentObj);
+            
+            document.getElementById('datePicker').value = currentDateStr;
+            renderView();
+        };
+
+        const onDateSelected = () => {
+            currentDateStr = document.getElementById('datePicker').value;
+            renderView();
+        };
+
+        // --- FUNGSI RESET (BARU) ---
+        const resetDateData = () => {
+            // Konfirmasi agar tidak salah tekan
+            const dateDisplay = new Date(currentDateStr).toLocaleDateString('id-ID', {weekday:'long', day:'numeric', month:'long'});
+            
+            if(confirm(`Yakin ingin mereset semua data di tanggal ${dateDisplay} menjadi kosong?`)) {
+                // Ambil data tanggal ini (atau buat baru)
+                let currentData = allData[currentDateStr];
+                
+                // Jika belum ada data sama sekali di tanggal ini, buat dulu
+                if (!currentData) {
+                    currentData = {};
+                    defaultItems.forEach(item => currentData[item.id] = false);
+                }
+
+                // Set semua ke false
+                let changed = false;
+                defaultItems.forEach(item => {
+                    if (currentData[item.id] === true) {
+                        currentData[item.id] = false;
+                        changed = true;
+                    }
+                });
+
+                // Simpan kembali
+                allData[currentDateStr] = currentData;
+                saveAllData();
+                renderView();
+                
+                if(changed) {
+                    showToast("Data tanggal ini di-reset");
+                } else {
+                    showToast("Data sudah kosong");
+                }
+            }
+        };
+
+        // --- CORE LOGIC ---
+        const getCurrentDateData = () => {
+            if (!allData[currentDateStr]) {
+                let newState = {};
+                defaultItems.forEach(item => newState[item.id] = false);
+                allData[currentDateStr] = newState;
+            }
+            return allData[currentDateStr];
+        };
+
+        const toggleItem = (id) => {
+            const currentData = getCurrentDateData();
+            currentData[id] = !currentData[id];
+            
+            saveAllData();
+            renderView();
+            
+            const isChecked = currentData[id];
+            showToast(isChecked ? "Dicatat" : "Dibatalkan");
+        };
+
+        const saveAllData = () => {
+            localStorage.setItem('aplikasiHarian_Data', JSON.stringify(allData));
+        };
+
+        // --- RENDER UI ---
+        const renderView = () => {
+            const currentData = getCurrentDateData();
+            const container = document.getElementById('checklistContainer');
+            container.innerHTML = '';
+
+            let total = 0;
+            let missingItems = [];
+
+            defaultItems.forEach(item => {
+                const isChecked = currentData[item.id];
+                
+                if (isChecked) {
+                    total += item.amount;
+                } else {
+                    missingItems.push(item.name);
+                }
+
+                const div = document.createElement('div');
+                div.className = `checklist-item ${isChecked ? 'checked' : ''}`;
+                div.onclick = () => toggleItem(item.id);
+                
+                div.innerHTML = `
+                    <div class="item-info">
+                        <div class="checkbox-custom"></div>
+                        <div class="item-details">
+                            <span class="item-title">${item.name}</span>
+                            <span class="item-subtitle">Target Harian</span>
+                        </div>
+                    </div>
+                    <div class="item-price">${formatRupiah(item.amount)}</div>
+                `;
+                container.appendChild(div);
+            });
+
+            document.getElementById('totalAmount').textContent = formatRupiah(total);
+
+            // Render Recap Box
+            const recapBox = document.getElementById('recapBox');
+            const recapList = document.getElementById('recapItemsList');
+            
+            if (missingItems.length > 0) {
+                recapBox.style.display = 'block';
+                recapList.innerHTML = missingItems
+                    .map(name => `<span class="recap-tag">${name}</span>`)
+                    .join('');
+            } else {
+                recapBox.style.display = 'none';
+            }
+        };
+
+        const formatRupiah = (number) => {
+            return new Intl.NumberFormat('id-ID', { 
+                style: 'currency', currency: 'IDR', minimumFractionDigits: 0 
+            }).format(number);
+        };
+
+        const showToast = (msg) => {
+            const toast = document.getElementById("toast");
+            toast.textContent = msg;
+            toast.className = "show";
+            setTimeout(() => { toast.className = toast.className.replace("show", ""); }, 2000);
+        };
+
+        document.addEventListener('DOMContentLoaded', init);
+
+    </script>
+</body>
+</html>
